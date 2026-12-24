@@ -1,0 +1,8 @@
+{
+  "name": "My Anime Tracker",
+  "short_name": "Anime Tracker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101020",
+  "theme_color": "#8955ff"
+}

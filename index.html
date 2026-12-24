@@ -51,6 +51,10 @@ button {
 .delete {
     background: #e04455;
 }
+
+.edit {
+    background: #258cdd;
+}
 </style>
 </head>
 
@@ -64,11 +68,10 @@ button {
 </div>
 
 <div class="box">
-<h2>➕ Add Anime</h2>
+<h2 id="formTitle">➕ Add Anime</h2>
 
 <input id="anime" placeholder="Anime Name">
-
-<input id="episode" type="number" placeholder="Episode">
+<input id="episode" type="number" min="0" placeholder="Episode">
 
 <select id="status">
 <option>Watching</option>
@@ -84,7 +87,8 @@ button {
 <option value="1">⭐</option>
 </select>
 
-<button onclick="addAnime()">Add Anime</button>
+<button id="saveButton" onclick="addAnime()">Add Anime</button>
+<button id="cancelButton" onclick="cancelEdit()" style="display:none;background:#555;">Cancel Edit</button>
 </div>
 
 <div class="box">
@@ -97,6 +101,7 @@ button {
 
 <script>
 let animes = JSON.parse(localStorage.getItem("animes")) || [];
+let editingId = null;
 
 function save() {
     localStorage.setItem("animes", JSON.stringify(animes));
@@ -109,23 +114,80 @@ function addAnime() {
     const status = document.getElementById("status").value;
     const rating = document.getElementById("rating").value;
 
-    if (!name || !episode) {
+    if (!name || episode === "") {
         alert("Enter Anime details!");
         return;
     }
 
-    animes.push({
-        id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
-        name,
-        episode,
-        status,
-        rating
-    });
+    if (editingId !== null) {
+        const item = animes.find(a => a.id === editingId);
+
+        if (item) {
+            item.name = name;
+            item.episode = episode;
+            item.status = status;
+            item.rating = rating;
+        }
+
+        cancelEdit();
+    } else {
+        animes.push({
+            id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+            name,
+            episode,
+            status,
+            rating
+        });
+    }
 
     save();
 
     document.getElementById("anime").value = "";
     document.getElementById("episode").value = "";
+}
+
+function editAnime(id) {
+    const item = animes.find(a => a.id === id);
+
+    if (!item) return;
+
+    editingId = id;
+
+    document.getElementById("anime").value = item.name;
+    document.getElementById("episode").value = item.episode;
+    document.getElementById("status").value = item.status;
+    document.getElementById("rating").value = item.rating || "5";
+
+    document.getElementById("formTitle").textContent = "✏️ Edit Anime";
+    document.getElementById("saveButton").textContent = "Update Anime";
+    document.getElementById("cancelButton").style.display = "block";
+
+    window.scrollTo(0, 0);
+}
+
+function cancelEdit() {
+    editingId = null;
+
+    document.getElementById("anime").value = "";
+    document.getElementById("episode").value = "";
+    document.getElementById("status").value = "Watching";
+    document.getElementById("rating").value = "5";
+
+    document.getElementById("formTitle").textContent = "➕ Add Anime";
+    document.getElementById("saveButton").textContent = "Add Anime";
+    document.getElementById("cancelButton").style.display = "none";
+}
+
+function deleteAnime(id) {
+    if (!confirm("Delete this anime?")) return;
+
+    animes = animes.filter(a => a.id !== id);
+
+    if (editingId === id) {
+        cancelEdit();
+    }
+
+    save();
 }
 
 function displayAnime() {
@@ -150,18 +212,26 @@ function displayAnime() {
             " | " + item.status +
             " | ⭐ " + (item.rating || "Not rated");
 
-        const btn = document.createElement("button");
-        btn.className = "delete";
-        btn.textContent = "Delete";
+        const editBtn = document.createElement("button");
+        editBtn.className = "edit";
+        editBtn.textContent = "✏️ Edit";
 
-        btn.onclick = function() {
-            animes = animes.filter(a => a !== item);
-            save();
+        editBtn.onclick = function() {
+            editAnime(item.id);
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "delete";
+        deleteBtn.textContent = "Delete";
+
+        deleteBtn.onclick = function() {
+            deleteAnime(item.id);
         };
 
         card.appendChild(title);
         card.appendChild(details);
-        card.appendChild(btn);
+        card.appendChild(editBtn);
+        card.appendChild(deleteBtn);
 
         list.appendChild(card);
     });
